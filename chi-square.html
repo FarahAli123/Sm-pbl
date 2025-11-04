@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi-Square Test for Uniformity</title>
+<style>
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #0a8d9f, #df72ef);
+    color: #333;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background-color: #512da8;
+    color: white;
+    text-align: center;
+    padding: 1rem 0;
+  }
+  main {
+    max-width: 900px;
+    background: white;
+    margin: 2rem auto;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+  }
+  h2 {
+    color: #4a148c;
+    border-left: 5px solid #7e57c2;
+    padding-left: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+  }
+  th, td {
+    border: 1px solid #bbb;
+    padding: 6px;
+    text-align: center;
+  }
+  th {
+    background-color: #ede7f6;
+    color: #4a148c;
+  }
+  input[type="number"] {
+    width: 70px;
+    padding: 3px;
+    text-align: center;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+  .formula, .result {
+    background: #f3e5f5;
+    padding: 1rem;
+    border-radius: 8px;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin: 1rem 0;
+  }
+  button {
+    background-color: #512da8;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  button:hover {
+    background-color: #673ab7;
+  }
+  select {
+    padding: 5px 8px;
+    border-radius: 5px;
+  }
+  footer {
+    text-align: center;
+    padding: 1rem;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Chi-Square Test for Uniformity</h1>
+  <p>Interactive Simulation Example</p>
+</header>
+
+<main>
+  <h2>Enter Observed (Oᵢ) and Expected (Eᵢ) Values</h2>
+  <p>Default values are already filled. You can change them and click <b>Calculate</b> to get results.</p>
+
+  <table id="chiTable">
+    <thead>
+      <tr>
+        <th>Interval</th>
+        <th>Oᵢ (Observed)</th>
+        <th>Eᵢ (Expected)</th>
+        <th>(Oᵢ − Eᵢ)</th>
+        <th>(Oᵢ − Eᵢ)² / Eᵢ</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <label><b>Choose Significance Level (α):</b></label>
+  <select id="alpha">
+    <option value="0.01">0.01</option>
+    <option value="0.05" selected>0.05</option>
+    <option value="0.10">0.10</option>
+    <option value="0.25">0.25</option>
+    <option value="0.50">0.50</option>
+  </select>
+
+  <button onclick="calculateChiSquare()">Calculate</button>
+
+  <div class="formula">
+    <strong>Formula:</strong><br>
+    χ² = Σ ((Oᵢ − Eᵢ)² / Eᵢ)
+  </div>
+
+  <div class="result">
+    <p><strong>Calculated χ² = <span id="chiValue">-</span></strong></p>
+    <p><strong>Critical χ² = <span id="criticalValue">-</span></strong> (from table)</p>
+    <p id="decision"></p>
+  </div>
+
+  <h2>Chi-Square Distribution Table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>df</th>
+        <th>0.01</th>
+        <th>0.05</th>
+        <th>0.10</th>
+        <th>0.25</th>
+        <th>0.50</th>
+      </tr>
+    </thead>
+    <tbody id="chiRefTable"></tbody>
+  </table>
+
+</main>
+
+<footer>
+  © 2025 Simulation & Modeling | Interactive Chi-Square Test
+</footer>
+
+<script>
+// chi-square table data
+const chiSquareTable = {
+  1: [6.635, 3.841, 2.706, 1.323, 0.455],
+  2: [9.210, 5.991, 4.605, 2.773, 1.386],
+  3: [11.345, 7.815, 6.251, 3.669, 2.366],
+  4: [13.277, 9.488, 7.779, 4.575, 3.357],
+  5: [15.086, 11.070, 9.236, 5.385, 4.351],
+  6: [16.812, 12.592, 10.645, 6.210, 5.348],
+  7: [18.475, 14.067, 12.017, 7.042, 6.346],
+  8: [20.090, 15.507, 13.362, 7.779, 7.344],
+  9: [21.666, 16.919, 14.684, 8.547, 8.343],
+  10: [23.209, 18.307, 15.987, 9.342, 9.342]
+};
+
+// show reference table
+window.onload = () => {
+  const body = document.getElementById("tableBody");
+  const refBody = document.getElementById("chiRefTable");
+  const observed = [8,11,9,7,6,14,10,10,12,13];
+
+  for (let i = 0; i < 10; i++) {
+    body.innerHTML += `
+      <tr>
+        <td>${i+1}</td>
+        <td><input type="number" id="O${i+1}" value="${observed[i]}" /></td>
+        <td><input type="number" id="E${i+1}" value="10" /></td>
+        <td id="diff${i+1}">-</td>
+        <td id="chi${i+1}">-</td>
+      </tr>`;
+  }
+
+  // populate chi-square reference table
+  Object.keys(chiSquareTable).forEach(df => {
+    const row = chiSquareTable[df];
+    refBody.innerHTML += `
+      <tr><td>${df}</td>
+      <td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td>
+      <td>${row[3]}</td><td>${row[4]}</td></tr>`;
+  });
+};
+
+// get index for significance level
+function alphaIndex(alpha) {
+  const levels = ["0.01","0.05","0.10","0.25","0.50"];
+  return levels.indexOf(alpha);
+}
+
+// main calculation
+function calculateChiSquare() {
+  let chiSquare = 0;
+  const n = 10;
+  const df = n - 1;
+  const alpha = document.getElementById("alpha").value;
+  const idx = alphaIndex(alpha);
+
+  for (let i = 1; i <= n; i++) {
+    const O = parseFloat(document.getElementById(`O${i}`).value);
+    const E = parseFloat(document.getElementById(`E${i}`).value);
+    const diff = O - E;
+    const term = ((diff * diff) / E).toFixed(2);
+    document.getElementById(`diff${i}`).innerText = diff.toFixed(1);
+    document.getElementById(`chi${i}`).innerText = term;
+    chiSquare += parseFloat(term);
+  }
+
+  const critical = chiSquareTable[df][idx];
+  document.getElementById("chiValue").innerText = chiSquare.toFixed(2);
+  document.getElementById("criticalValue").innerText = critical;
+
+  const decision = chiSquare < critical
+    ? "✅ χ² < Critical → Accept H₀ (Uniform Distribution)"
+    : "❌ χ² > Critical → Reject H₀ (Not Uniform)";
+  document.getElementById("decision").innerHTML = decision;
+}
+</script>
+
+</body>
+</html>
